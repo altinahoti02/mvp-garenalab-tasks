@@ -1,10 +1,10 @@
-import express from 'express';
+import express from "express";
+import { createGame, getGames } from "../controllers/GamesController";
+
 const router = express.Router();
 
-import { createGame } from '../controllers/GamesController';
-// games routes
-router.route('/').post(createGame)
-// favorites routes
+router.route("/").post(createGame);
 
+router.route("/").get(getGames);
 
 export default router;

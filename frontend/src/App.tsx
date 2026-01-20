@@ -20,7 +20,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { getNewAcct, setLastRewardTime, setNewAcct } from "./store/slices/authSlice";
 import SplashScreen from "./components/SplashScreen";
 
-
 const LandingPage = lazy(() => import("./pages/landing"))
 const AppHomePage = lazy(() => import("./pages/app/home"))
 const DashboardHomePage = lazy(() => import("./pages/dashboard/home"))
@@ -38,11 +37,10 @@ const AppForgotPage = lazy(() => import("./pages/app/forgot"))
 const App: React.FC = () => {
 
   const isNewAcct = useSelector(getNewAcct)
-
   const dispatch = useDispatch()
-
   const [showModal, setShowModal] = useState(false)
 
+  // Reward modal for new accounts
   useEffect(() => {
     if (isNewAcct) {
       setShowModal(true)
@@ -51,23 +49,50 @@ const App: React.FC = () => {
     }
   }, [isNewAcct])
 
+  // LIVE SERVER STATUS
+  const [serverStatus, setServerStatus] = useState("Loading...");
 
-  const Suspension = () => {
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch("http://localhost:3001/api/v1/health");
+        const data = await res.json();
+        setServerStatus(data.status); // "ok"
+      } catch (err) {
+        setServerStatus("Error");
+      }
+    };
+    fetchStatus();
 
-    return (
-      <Suspense fallback={<SplashScreen />}>
-        <Outlet />
-      </Suspense>
-    )
-  }
+    
+    const interval = setInterval(fetchStatus, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
+  const Suspension = () => (
+    <Suspense fallback={<SplashScreen />}>
+      <Outlet />
+    </Suspense>
+  )
 
   return (
     <>
       <div style={{ display: "none" }}>
         <ConnectButton />
       </div>
+
       <Router>
+        {/* LIVE SERVER STATUS BAR */}
+        <div style={{
+            padding: "10px",
+            backgroundColor: serverStatus === "ok" ? "green" : "red",
+            color: "white",
+            textAlign: "center",
+            fontWeight: "bold"
+        }}>
+          Live Server Status: {serverStatus}
+        </div>
+
         <Routes>
           <Route element={<Suspension />}>
             {/* Landing */}
@@ -77,56 +102,27 @@ const App: React.FC = () => {
             <Route path="/app/signin" element={<AppSignInPage />} />
             <Route path="/app/signup" element={<AppSignUpPage />} />
             <Route path="/app/forgot" element={<AppForgotPage />} />
-
             <Route path="/app/subscription" element={<AppSubScriptionPage />} />
-
             <Route path="/reset-password" element={<AppResetPage />} />
-
-            <Route
-              path="/app/wallet-connect"
-              element={<AppWalletConnectPage />}
-            />
+            <Route path="/app/wallet-connect" element={<AppWalletConnectPage />} />
             {/* Dashboard */}
-            <Route
-              path="/dashboard/home"
-              element={
-                // <ProtectedRoute>
-                  <DashboardHomePage />
-                // </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard/game"
-              element={
-                // <ProtectedRoute>
-                  <DashboardGameOnlyPage />
-                // </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard/game/:id"
-              element={
-                // <ProtectedRoute>
-                  <DashboardGamePage />
-                // </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard/profile"
-              element={
-                <ProtectedRoute>
-                  <DashboardProfilePage />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/dashboard/home" element={<DashboardHomePage />} />
+            <Route path="/dashboard/game" element={<DashboardGameOnlyPage />} />
+            <Route path="/dashboard/game/:id" element={<DashboardGamePage />} />
+            <Route path="/dashboard/profile" element={
+              <ProtectedRoute>
+                <DashboardProfilePage />
+              </ProtectedRoute>
+            }/>
           </Route>
         </Routes>
       </Router>
+
       <ToastContainer />
       <ModalWrapper open={showModal} setOpen={setShowModal}>
         <Reward tokens={20} close={() => setShowModal(false)} />
       </ModalWrapper>
-  </>
+    </>
   );
 };
 

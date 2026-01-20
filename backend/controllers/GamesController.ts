@@ -1,41 +1,51 @@
-import express from 'express';
+import express from "express";
 import { StatusCodes } from "http-status-codes";
-import  Games  from "../models/GamesModel";
+import Games from "../models/GamesModel";
 
 interface IGame {
-    _id: string,
-    name:string,
-    chain:string,
-    image:string,
-    categories:{
-        p2e:boolean,
-        Action:boolean,
-        metaverse:boolean
-    }
+  name: string;
+  chain: string;
+  image: string;
+  categories: {
+    p2e?: boolean;
+    Action?: boolean;
+    metaverse?: boolean;
+  };
+  popularity?: number;
 }
-// create user
-export  const createGame = async (req:express.Request, res:express.Response) => {
+
+// CREATE a new game
+export const createGame = async (req: express.Request, res: express.Response) => {
   try {
-    // create user
-    const game:IGame | any = await Games.create({ ...req.body });
+    const game: IGame | any = await Games.create({ ...req.body });
 
-    const data = {
-        _id: game._id,
-        name:game.name,
-        chain:game.chain,
-        image:game.image,
-        categories:game.categories
-    }
-    // tslint:disable-next-line:no-console
-    console.log(data)
-
-    // send response
     res.status(StatusCodes.CREATED).json({
-      user:data ,
+      game,
     });
   } catch (error) {
-    // throw error
-    res.status(StatusCodes.BAD_REQUEST).send(error);
+    console.error("Error creating game:", error);
+    res.status(StatusCodes.BAD_REQUEST).json({ error: "Failed to create game", details: error });
   }
 };
 
+// GET all games + optional sort
+export const getGames = async (req: express.Request, res: express.Response) => {
+  try {
+    const { sort } = req.query;
+
+    
+    let query = Games.find();
+
+    
+    if (sort === "popularity") {
+      query = query.sort({ popularity: -1 }); 
+    }
+
+    const games = await query; 
+
+    res.status(StatusCodes.OK).json(games);
+  } catch (error) {
+    console.error("Error fetching games:", error);
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: "Failed to fetch games", details: error });
+  }
+};

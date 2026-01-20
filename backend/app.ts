@@ -21,7 +21,7 @@ import authMiddleware from "./middleware/authMiddleware";
 
 import cors from "cors";
 
-// middleware
+// Middleware
 app.use(
   cors({
     origin: [
@@ -36,25 +36,33 @@ app.use(
 app.use(express.static("./public"));
 app.use(express.json());
 
-//public routes
+app.get("/api/v1/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",                     
+    message: "Server is healthy",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Public routes
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/games", gameRouter);
 app.use("/api/v1/confirm", confirmationRouter);
 app.use("/api/v1/blockchainroute", blockchainRouter);
 
-//restricted routes
+// Restricted routes
 app.use("/api/v1/users", authMiddleware, userRouter);
 app.use("/api/v1/favorites", authMiddleware, favoriteRouter);
 app.use("/api/v1/subscription", authMiddleware, subscriptionRouter);
 app.use("/api/v1/production", authMiddleware, productRouter);
 
-//error middlewares
+// Error middlewares
 app.use(notFoundMiddleware);
 app.use(errorHandlerMiddleware);
 
-const port = process.env.PORT || 10000;
+const port = process.env.PORT || 3001;
 
-//start server
+// Start server
 const start = async () => {
   const dbUrl = process.env.DATABASE_URL || process.env.MONGO_URI;
   try {
@@ -62,16 +70,15 @@ const start = async () => {
     await connectDB(`${dbUrl}`);
     console.log(`Database connected successfully.`);
     app.listen(port, () =>
-      // tslint:disable-next-line:no-console
       console.log(`Server is listening on port ${port}...`)
     );
   } catch (error) {
     console.error("!!! DATABASE CONNECTION ERROR !!!");
     console.error(`Could not connect to MongoDB at: ${dbUrl}`);
-    console.error("Please ensure your local MongoDB service is running (mongod) or update DATABASE_URL in config.env");
+    console.error("Starting server in FALLBACK mode (no DB)");
     console.error(error);
-    
-    // Fallback: Start server anyway so frontend can still load (though API calls will fail)
+
+    // Fallback: Start server anyway
     app.listen(port, () =>
       console.log(`Server started in FALLBACK mode (no DB) on port ${port}...`)
     );
